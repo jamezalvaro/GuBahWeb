@@ -158,14 +158,13 @@ const triggerPaywallHook = (hookType) => {
 
                 <!-- Sidebar Footer: Upgrade & Settings -->
                 <div class="p-4 bg-white border-t border-slate-200 space-y-3">
-                    <button v-if="user.role === 'free'" class="w-full bg-gradient-to-r from-orange-400 to-orange-500 text-white font-bold py-3 rounded-xl shadow-md flex items-center justify-center relative overflow-hidden">
-                        <span class="mr-2 z-10">Upgrade ke GuBah Pro</span>
+                    <Link v-if="user.role === 'free'" :href="route('upgrade')" class="w-full bg-gradient-to-r from-orange-400 to-orange-500 text-white font-bold py-3 rounded-xl shadow-md flex items-center justify-center relative overflow-hidden transition hover:from-orange-500 hover:to-orange-600">
+                        <span class="mr-2 z-10 text-sm">Upgrade ke GuBah Pro</span>
                         <img src="/images/Logo.png" class="w-5 h-5 z-10 brightness-0 invert opacity-90" alt="Pro">
-                    </button>
+                    </Link>
 
                     <div class="flex items-center justify-between pt-2">
                         <div class="flex items-center space-x-2 overflow-hidden">
-                            <!-- DIV AVATAR SIDEBAR YANG DIPERBARUI -->
                             <div class="w-8 h-8 bg-indigo-100 text-[#35419C] rounded-full flex justify-center items-center font-bold text-sm shrink-0 overflow-hidden">
                                 <img v-if="user.avatar" :src="'/storage/' + user.avatar" class="w-full h-full object-cover">
                                 <span v-else>{{ user.name.charAt(0) }}</span>
@@ -289,7 +288,7 @@ const triggerPaywallHook = (hookType) => {
             </div>
         </div>
 
-        <!-- MODAL PAYWALL (Sudah ada, tidak diubah fungsinya) -->
+        <!-- MODAL PAYWALL  -->
         <div v-if="showProModal" class="absolute inset-0 z-50 flex items-center justify-center p-4">
             <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="showProModal = false"></div>
             <div class="relative bg-white w-full max-w-sm rounded-[24px] p-6 text-center shadow-2xl animate-in fade-in zoom-in duration-200">
@@ -297,7 +296,7 @@ const triggerPaywallHook = (hookType) => {
                 <h3 class="text-[17px] font-bold text-slate-900 mb-2">{{ proModalConfig.title }}</h3>
                 <p class="text-xs text-slate-500 font-medium mb-6 px-2 leading-relaxed">{{ proModalConfig.desc }}</p>
                 <div class="space-y-3">
-                    <button class="w-full py-3.5 bg-[#35419C] text-white text-sm font-semibold rounded-xl">Upgrade ke PRO Sekarang</button>
+                    <Link :href="route('upgrade')" class="w-full py-3.5 bg-[#35419C] text-white text-sm font-semibold rounded-xl flex justify-center">Upgrade ke PRO Sekarang</Link>
                     <button @click="showProModal = false" class="w-full py-3.5 bg-white text-slate-600 text-sm font-semibold border border-slate-200 rounded-xl">Skip dulu!</button>
                 </div>
             </div>
@@ -322,11 +321,10 @@ const triggerPaywallHook = (hookType) => {
                 </div>
                 
                 <div class="space-y-2">
-                    <!-- Tombol Upgrade Spesial untuk User Free di Profil -->
-                    <button v-if="user.role === 'free'" class="w-full bg-gradient-to-r from-orange-400 to-orange-500 text-white font-bold py-3 rounded-xl shadow-md flex items-center justify-center relative overflow-hidden transition hover:from-orange-500 hover:to-orange-600">
+                    <Link v-if="user.role === 'free'" :href="route('upgrade')" class="w-full bg-gradient-to-r from-orange-400 to-orange-500 text-white font-bold py-3 rounded-xl shadow-md flex items-center justify-center relative overflow-hidden transition hover:from-orange-500 hover:to-orange-600">
                         <span class="mr-2 z-10 text-sm">Upgrade ke GuBah Pro</span>
                         <img src="/images/Logo.png" class="w-5 h-5 z-10 brightness-0 invert opacity-90" alt="Pro">
-                    </button>
+                    </Link>
 
                     <Link :href="route('settings')" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition flex items-center justify-center border border-slate-200">
                         <Settings class="w-4 h-4 mr-2" /> Buka Pengaturan Akun

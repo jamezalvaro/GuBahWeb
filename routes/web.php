@@ -7,6 +7,7 @@ use App\Http\Controllers\MaterialController;
 use Inertia\Inertia;
 use App\Http\Controllers\IdeationController;
 use App\Http\Controllers\PremiumController;
+use App\Http\Controllers\PaymentController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -31,6 +32,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/premium/kalkulator', [PremiumController::class, 'kalkulator'])->name('premium.kalkulator');
     Route::post('/premium/export-pdf', [PremiumController::class, 'exportPdf'])->name('premium.export_pdf');
     Route::post('/premium/generate-strategy', [PremiumController::class, 'generateStrategy'])->name('premium.strategy');
+    Route::get('/upgrade', [PaymentController::class, 'upgradePage'])->name('upgrade');
+    Route::post('/payment/checkout', [PaymentController::class, 'checkout'])->name('payment.checkout');
+    Route::get('/payment/finish', [PaymentController::class, 'finish'])->name('payment.finish');
 });
+
+Route::post('/payment/webhook', [PaymentController::class, 'webhook']);
 
 require __DIR__.'/auth.php';
