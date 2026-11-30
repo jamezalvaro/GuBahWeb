@@ -10,7 +10,6 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    // INI BARIS YANG HILANG: Mendaftarkan kolom yang diizinkan untuk diisi
     protected $fillable = [
         'name', 
         'email', 
@@ -18,10 +17,8 @@ class User extends Authenticatable
         'role'
     ];
 
-    // Menyembunyikan data sensitif agar tidak bocor ke Vue/Inertia
     protected $hidden = [
         'password',
-        'role',
         'remember_token'
     ];
 

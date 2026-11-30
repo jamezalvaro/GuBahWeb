@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use App\Http\Controllers\IdeationController;
 use App\Http\Controllers\PremiumController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\AdminController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -38,5 +39,13 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::post('/payment/webhook', [PaymentController::class, 'webhook']);
+
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard'); // <-- Ubah jadi 'dashboard' saja
+    Route::post('/users', [App\Http\Controllers\AdminController::class, 'store'])->name('users.store');
+    Route::patch('/users/{user}/role', [App\Http\Controllers\AdminController::class, 'updateRole'])->name('users.updateRole');
+    Route::delete('/users/{user}', [App\Http\Controllers\AdminController::class, 'destroy'])->name('users.destroy');
+});
+    
 
 require __DIR__.'/auth.php';

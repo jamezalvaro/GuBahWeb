@@ -9,6 +9,9 @@ const nameInput = ref(null);
 const emailInput = ref(null);
 const avatarUpload = ref(null);
 
+// LOGIKA PINTAR: Mengecek apakah datang dari Admin Dashboard (untuk tombol kembali)
+const isFromAdmin = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('from') === 'admin';
+
 // State UI
 const isEditingName = ref(false);
 const emailUnlocked = ref(false);
@@ -83,7 +86,8 @@ const updateName = () => {
     <Head title="Pengaturan - GuBah" />
     <div class="min-h-screen bg-slate-50 flex flex-col max-w-lg mx-auto relative shadow-xl">
         <header class="bg-white border-b border-slate-200 px-4 py-4 sticky top-0 z-30 flex items-center">
-            <Link :href="route('dashboard')" class="p-2 mr-2 text-slate-500 hover:text-[#35419C] bg-slate-100 rounded-full">
+            <!-- PANAH KEMBALI DINAMIS -->
+            <Link :href="isFromAdmin ? route('admin.dashboard') : route('dashboard')" class="p-2 mr-2 text-slate-500 hover:text-[#35419C] bg-slate-100 rounded-full">
                 <ArrowLeft class="w-5 h-5" />
             </Link>
             <h1 class="text-xl font-extrabold text-[#35419C]">Pengaturan Akun</h1>
