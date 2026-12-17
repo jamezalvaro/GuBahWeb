@@ -119,7 +119,7 @@ Pengguna gratis (*Free*) memiliki batas harian untuk fitur obrolan AI dan tidak 
 
 1. Buka profil Anda (klik Avatar di kanan atas) atau buka Sidebar.
 2. Klik tombol **Upgrade ke GuBah Pro**.
-3. Di halaman Paywall, klik **Upgrade Sekarang (Rp 49.000)**.
+3. Di halaman Paywall, klik **Upgrade Sekarang (Rp 59.000)**.
 4. Pilih metode pembayaran pada *pop-up* yang muncul (QRIS, GoPay, atau Virtual Account Bank).
 5. Selesaikan pembayaran, dan akun Anda akan otomatis berubah menjadi Premium dalam hitungan detik.
 

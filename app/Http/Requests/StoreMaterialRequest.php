@@ -19,25 +19,28 @@ class StoreMaterialRequest extends FormRequest
             'materials' => ['required', 'array', 'min:3'],
             'materials.*.name' => ['required', 'string', 'max:150'],
             'materials.*.quantity' => [
-                $isPremium ? 'required' : 'nullable',
+                $isPremium = in_array($this->user()?->role, ['premium', 'admin'], true),
                 'numeric',
-                'min:1'
+                'gt:0'
             ],
             'materials.*.price' => [
-                $isPremium ? 'required' : 'nullable',
+                $isPremium = in_array($this->user()?->role, ['premium', 'admin'], true),
                 'numeric',
-                'min:1'
+                'gt:0'
             ],
         ];
     }
 
     public function messages(): array
     {
+
+    $isPremium = in_array($this->user()?->role, ['premium', 'admin'], true);
+    
         return [
-            'materials.min' => 'Mohon masukkan minimal 3 bahan baku.',
-            'materials.*.name.required' => 'Nama bahan baku wajib diisi.',
-            'materials.*.quantity.min' => 'Kuantitas wajib berupa angka lebih dari 0.',
-            'materials.*.price.min' => 'Harga wajib berupa angka lebih dari 0.',
+            'materials' => ['required', 'array', 'min:3'],
+            'materials.*.name' => ['required', 'string', 'max:150'],
+            'materials.*.quantity' => [$isPremium ? 'required' : 'nullable', 'numeric', 'gt:0'],
+            'materials.*.price' => [$isPremium ? 'required' : 'nullable', 'numeric', 'gt:0'],
         ];
     }
 }

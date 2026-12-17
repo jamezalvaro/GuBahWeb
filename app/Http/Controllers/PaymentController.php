@@ -2,151 +2,125 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Transaction;
+use App\Services\MidtransService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Midtrans\Config;
-use Midtrans\Snap;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Throwable;
 
 class PaymentController extends Controller
 {
-    public function __construct()
-    {
-        Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        Config::$isSanitized = true;
-        Config::$is3ds = true;
+    public function __construct(private readonly MidtransService $midtrans) {}
 
-        Config::$curlOptions = [
-            CURLOPT_SSL_VERIFYHOST => 0,
-            CURLOPT_SSL_VERIFYPEER => 0,
-        ];
-    }
-
-    // Menampilkan Halaman Upgrade (Sesuai UI Figma Anda)
-    public function upgradePage()
+    public function upgradePage(): Response
     {
+        $isProduction = (bool) config('services.midtrans.is_production');
+
         return Inertia::render('Upgrade', [
-            'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
+            'midtransClientKey' => (string) config('services.midtrans.client_key'),
+            'snapJsUrl' => $isProduction
+                ? 'https://app.midtrans.com/snap/snap.js'
+                : 'https://app.sandbox.midtrans.com/snap/snap.js',
+            'proPrice' => (int) config('services.midtrans.pro_price'),
         ]);
     }
 
-    // Membuat Token Transaksi saat tombol Pro ditekan
-public function checkout(Request $request)
+    public function checkout(Request $request): JsonResponse
     {
         $user = $request->user();
-        $grossAmount = 49000;
-        $orderId = 'PRO-' . $user->id . '-' . time();
+        $grossAmount = (int) config('services.midtrans.pro_price');
+        $orderId = 'PRO-' . $user->id . '-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(4));
 
-        $params = [
-            'transaction_details' => [
-                'order_id' => $orderId,
-                'gross_amount' => $grossAmount,
-            ],
-            'customer_details' => [
-                'first_name' => $user->name,
-                'email' => $user->email,
-            ],
-            'item_details' => [
-                [
-                    'id' => 'GUBAH-PRO-01',
-                    'price' => $grossAmount,
-                    'quantity' => 1,
-                    'name' => 'Upgrade GuBah Pro'
-                ]
-            ]
-        ];
-
-       // 1. Ambil Kunci dari .env
-        $serverKey = trim(env('MIDTRANS_SERVER_KEY', ''));
-        $isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-
-        // 2. RADAR DETEKSI KESALAHAN KUNCI (Super Ketat)
-        if (empty($serverKey)) {
-            return response()->json(['error' => 'Server Key masih KOSONG! Laravel belum membaca file .env.'], 500);
-        }
-        
-        // Cek apakah tipenya Client Key (Sering tertukar)
-        if (str_contains(strtolower($serverKey), 'client')) {
-            return response()->json(['error' => 'SALAH KUNCI: Anda memasukkan Client Key ke kolom Server Key. Silakan ambil Server Key di Midtrans.'], 500);
-        }
-
-        // Cek apakah kuncinya dari mode Production (asli), padahal kita nembak URL Sandbox
-        if (!str_starts_with($serverKey, 'SB-Mid-server-')) {
-            return response()->json(['error' => 'KUNCI TIDAK COCOK: Kunci Sandbox WAJIB diawali dengan "SB-Mid-server-". Kunci Anda terbaca sebagai: ' . substr($serverKey, 0, 14) . '...'], 500);
-        }
-
-        // 3. Rakit Otorisasi Manual
-        $authString = base64_encode($serverKey . ':');
-
-        $url = $isProduction 
-            ? 'https://app.midtrans.com/snap/v1/transactions' 
-            : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+        $transaction = Transaction::create([
+            'order_id' => $orderId,
+            'user_id' => $user->id,
+            'nominal' => $grossAmount,
+            'status' => 'pending',
+        ]);
 
         try {
-            // 4. Tembak Midtrans dengan Header Manual yang Super Bersih
-            $response = Http::withoutVerifying()
-                ->withHeaders([
-                    'Accept' => 'application/json',
-                    'Content-Type' => 'application/json',
-                    'Authorization' => 'Basic ' . $authString, // Otorisasi Anti-Gagal
-                ])
-                ->post($url, $params);
+            $snapToken = $this->midtrans->createSnapToken($transaction, $user);
 
-            if ($response->successful()) {
-                return response()->json(['snap_token' => $response->json('token')]);
-            } else {
-                return response()->json(['error' => 'Midtrans Menolak: ' . $response->body()], 500);
-            }
+            return response()->json([
+                'snap_token' => $snapToken,
+                'order_id' => $orderId,
+            ]);
+        } catch (Throwable $e) {
+            $transaction->update(['status' => 'failed']);
+            Log::error('Checkout pembayaran gagal', ['order_id' => $orderId, 'message' => $e->getMessage()]);
 
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json([
+                'error' => 'Gagal memulai transaksi pembayaran. Silakan coba lagi beberapa saat.',
+            ], 503);
         }
     }
 
-    // Endpoint Webhook untuk menerima notifikasi sukses dari Midtrans
-    public function webhook(Request $request)
+    public function webhook(Request $request): JsonResponse
     {
-        $notif = $request->all();
-        
-        $orderId = $notif['order_id'] ?? '';
-        $statusCode = $notif['status_code'] ?? '';
-        $grossAmount = $notif['gross_amount'] ?? '';
-        $signatureKey = $notif['signature_key'] ?? '';
-        $transactionStatus = $notif['transaction_status'] ?? '';
-        
-        $serverKey = env('MIDTRANS_SERVER_KEY');
-        
-        // PROTEKSI KRITIKAL: Validasi Signature (Mencegah Hacker Memalsukan Pembayaran)
-        $mySignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-        
-        if ($mySignature !== $signatureKey) {
-            \Illuminate\Support\Facades\Log::warning("Akses Webhook Ditolak: Signature Palsu (Order: {$orderId})");
+        $orderId = (string) $request->input('order_id', '');
+        $statusCode = (string) $request->input('status_code', '');
+        $grossAmount = (string) $request->input('gross_amount', '');
+        $signatureKey = (string) $request->input('signature_key', '');
+        $transactionStatus = (string) $request->input('transaction_status', '');
+
+        if (! $this->midtrans->isValidSignature($orderId, $statusCode, $grossAmount, $signatureKey)) {
+            Log::warning('Akses Webhook ditolak: signature tidak valid', ['order_id' => $orderId]);
             return response()->json(['error' => 'Invalid Signature'], 403);
         }
 
-        // Jika asli, proses statusnya
-        if ($transactionStatus == 'settlement' || $transactionStatus == 'capture') {
-            $parts = explode('-', $orderId);
-            if (isset($parts[1])) {
-                $userId = $parts[1];
-                \App\Models\User::where('id', $userId)->update(['role' => 'premium']);
-                \Illuminate\Support\Facades\Log::info("User ID {$userId} resmi menjadi PRO.");
-            }
+        $transaction = Transaction::with('user')->where('order_id', $orderId)->first();
+
+        if (! $transaction) {
+            return response()->json(['error' => 'Transaksi tidak ditemukan'], 404);
         }
-        return response()->json(['status' => 'success']);
+
+        $this->midtrans->syncTransactionStatus(
+            $transaction,
+            $transactionStatus,
+            $request->input('fraud_status'),
+            $request->input('payment_type')
+        );
+
+        return response()->json(['status' => 'ok']);
     }
 
-    // Fallback jika pembayaran selesai dan user kembali ke web
-    public function finish(Request $request)
+    public function finish(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        
-        // Memaksa update role ke database tanpa peduli aturan $fillable
-        $user->role = 'premium';
-        $user->save();
+        $orderId = (string) $request->query('order_id', '');
 
-        return redirect()->route('dashboard')->with('success', 'Selamat! Akun Anda kini menjadi GuBah PRO.');
+        if ($orderId === '') {
+            return redirect()->route('upgrade')->with('error', 'Data transaksi tidak valid.');
+        }
+
+        $transaction = Transaction::with('user')
+            ->where('order_id', $orderId)
+            ->where('user_id', $request->user()->id)
+            ->first();
+
+        if (! $transaction) {
+            return redirect()->route('upgrade')->with('error', 'Transaksi tidak ditemukan.');
+        }
+
+        if ($transaction->status === 'paid') {
+            return redirect()->route('dashboard')->with('success', 'Selamat! Akun Anda kini menjadi GuBah PRO.');
+        }
+
+        $remoteStatus = $this->midtrans->fetchTransactionStatus($orderId);
+
+        if ($remoteStatus && $this->midtrans->syncTransactionStatus(
+            $transaction,
+            (string) ($remoteStatus['transaction_status'] ?? ''),
+            $remoteStatus['fraud_status'] ?? null,
+            $remoteStatus['payment_type'] ?? null
+        )) {
+            return redirect()->route('dashboard')->with('success', 'Selamat! Akun Anda kini menjadi GuBah PRO.');
+        }
+
+        return redirect()->route('upgrade')->with('error', 'Pembayaran belum terkonfirmasi lunas.');
     }
 }

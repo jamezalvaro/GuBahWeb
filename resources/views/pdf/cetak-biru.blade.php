@@ -1,40 +1,46 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
+    <meta charset="UTF-8">
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #334155; line-height: 1.5; font-size: 13px; }
-        .header { background: #35419C; color: white; padding: 25px 20px; border-radius: 8px 8px 0 0; }
-        .header h1 { margin: 0; font-size: 22px; }
-        .badge { background: #f97316; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
-        
-        .section { margin-top: 20px; padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; }
-        .section-title { color: #35419C; font-size: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; margin-top: 0; margin-bottom: 15px; }
-        
+        @page { size: A4 portrait; margin: 16mm; }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #334155; line-height: 1.5; font-size: 12px; margin: 0; }
+        .header { background: #35419C; color: #ffffff; padding: 20px 22px; border-radius: 8px; }
+        .header h1 { margin: 0; font-size: 20px; }
+        .header p { margin: 4px 0 0; font-size: 11px; opacity: 0.9; }
+        .badge { display: inline-block; background: #f97316; color: #ffffff; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+
+        .section { margin-top: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 8px; page-break-inside: avoid; }
+        .section-title { color: #35419C; font-size: 14px; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 5px; margin: 0 0 12px; }
+
         table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-        th { background: #f1f5f9; color: #475569; font-size: 12px; }
-        
-        .financial-box { background: #f8fafc; border-left: 4px solid #35419C; padding: 15px; margin-top: 10px; }
-        .price-highlight { font-size: 18px; color: #35419C; font-weight: bold; margin: 5px 0; }
-        
-        ul, ol { margin: 0; padding-left: 20px; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; font-size: 11px; }
+        th { background: #f1f5f9; color: #334155; font-weight: bold; }
+        .text-right { text-align: right; }
+
+        .financial-box { background: #f8fafc; border-left: 4px solid #35419C; padding: 12px 14px; margin-top: 10px; page-break-inside: avoid; }
+        .price-highlight { font-size: 17px; color: #35419C; font-weight: bold; margin: 6px 0 0; }
+
+        ul, ol { margin: 0; padding-left: 18px; }
         li { margin-bottom: 4px; }
+        .footer-note { margin-top: 18px; font-size: 10px; color: #64748b; text-align: center; }
     </style>
 </head>
 <body>
     <div class="header">
         <h1>Cetak Biru Produk: {{ $nama_resep }}</h1>
-        <p style="margin-top: 5px; opacity: 0.9;">Dihasilkan oleh GuBah Premium AI</p>
+        <p>Dokumen SOP Produksi, Kalkulasi HPP Deterministik &amp; Strategi Bisnis — GuBah Pro</p>
     </div>
 
-    <!-- BAGIAN 1: RESEP & LANGKAH -->
     <div class="section">
-        <h2 class="section-title">Dokumen Resep (SOP)</h2>
-        <p><strong>Waktu Persiapan & Masak:</strong> {{ $waktu_total ?? '-' }}</p>
-        
-        <p style="font-weight: bold; margin-bottom: 5px;">Alat Dibutuhkan:</p>
+        <h2 class="section-title">1. Dokumen Resep (SOP)</h2>
+        <p style="margin: 0 0 8px;"><strong>Waktu Persiapan &amp; Masak:</strong> {{ $waktu_total ?? '-' }}</p>
+
+        <p style="font-weight: bold; margin: 0 0 4px;">Alat Dibutuhkan:</p>
         <ul>
-            @if(isset($alat_dibutuhkan) && is_array($alat_dibutuhkan))
+            @if(isset($alat_dibutuhkan) && is_array($alat_dibutuhkan) && count($alat_dibutuhkan) > 0)
                 @foreach($alat_dibutuhkan as $alat)
                     <li>{{ $alat }}</li>
                 @endforeach
@@ -43,9 +49,9 @@
             @endif
         </ul>
 
-        <p style="font-weight: bold; margin-top: 15px; margin-bottom: 5px;">Langkah-langkah Pembuatan:</p>
+        <p style="font-weight: bold; margin: 12px 0 4px;">Langkah-langkah Pembuatan:</p>
         <ol>
-            @if(isset($langkah_langkah) && is_array($langkah_langkah))
+            @if(isset($langkah_langkah) && is_array($langkah_langkah) && count($langkah_langkah) > 0)
                 @foreach($langkah_langkah as $langkah)
                     <li>{{ $langkah }}</li>
                 @endforeach
@@ -55,45 +61,48 @@
         </ol>
     </div>
 
-    <!-- BAGIAN 2: FINANSIAL & HPP -->
     <div class="section">
-        <h2 class="section-title">Kalkulasi Harga Pokok Penjualan (HPP)</h2>
+        <h2 class="section-title">2. Kalkulasi HPP &amp; Skala Produksi ({{ $target_porsi ?? 1 }} Porsi)</h2>
         <table>
             <thead>
                 <tr>
                     <th>Bahan Baku</th>
-                    <th>Kebutuhan Resep</th>
-                    <th>Biaya Proporsional</th>
+                    <th>Takaran 1 Resep</th>
+                    <th>Takaran {{ $target_porsi ?? 1 }} Porsi</th>
+                    <th class="text-right">Biaya 1 Resep</th>
+                    <th class="text-right">Biaya Scale-Up</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($bahan as $item)
                 <tr>
-                    <td>{{ $item['nama'] ?? $item['label_asli'] }}</td>
+                    <td>{{ $item['nama'] ?? $item['label_asli'] ?? '-' }}</td>
                     <td>{{ $item['req_qty'] }} {{ $item['req_unit'] }}</td>
-                    <td>Rp {{ number_format($item['cost'], 0, ',', '.') }}</td>
+                    <td>{{ $item['scaled_qty'] ?? $item['req_qty'] }} {{ $item['req_unit'] }}</td>
+                    <td class="text-right">Rp {{ number_format($item['cost'] ?? 0, 0, ',', '.') }}</td>
+                    <td class="text-right">Rp {{ number_format($item['scaled_cost'] ?? $item['cost'] ?? 0, 0, ',', '.') }}</td>
                 </tr>
                 @endforeach
             </tbody>
         </table>
 
         <div class="financial-box">
-            <p style="margin:0;">Total HPP 1 Resep: Rp {{ number_format($total_hpp, 0, ',', '.') }}</p>
-            <p style="margin:5px 0;">Modal Per Porsi / Kemasan: Rp {{ number_format($hpp_per_porsi, 0, ',', '.') }}</p>
-            <p style="margin:0;"><span class="badge">TARGET MARGIN {{ $margin_persen }}%</span></p>
-            <p class="price-highlight">Rekomendasi Harga Jual: Rp {{ number_format($harga_jual, 0, ',', '.') }}</p>
+            <p style="margin: 0;">Hasil 1 Resep: <strong>{{ $yield_porsi ?? 1 }} porsi</strong> | Target Skala Produksi: <strong>{{ $target_porsi ?? 1 }} porsi</strong></p>
+            <p style="margin: 4px 0;">Total HPP 1 Resep: <strong>Rp {{ number_format($total_hpp, 0, ',', '.') }}</strong> | Total Modal Scale-Up: <strong>Rp {{ number_format($total_hpp_scale_up ?? $total_hpp, 0, ',', '.') }}</strong></p>
+            <p style="margin: 4px 0;">Modal Per Porsi: <strong>Rp {{ number_format($hpp_per_porsi, 0, ',', '.') }}</strong> &nbsp;<span class="badge">TARGET MARGIN {{ $margin_persen }}%</span></p>
+            <p class="price-highlight">Rekomendasi Harga Jual: Rp {{ number_format($harga_jual, 0, ',', '.') }} / porsi</p>
         </div>
     </div>
 
-    <!-- BAGIAN 3: STRATEGI BISNIS -->
-    @if(isset($strategi) && $strategi)
+    @if(isset($strategi) && is_array($strategi))
     <div class="section">
-        <h2 class="section-title">Strategi Pemasaran & Packaging</h2>
-        <p><strong>Target Pasar:</strong><br> {{ $strategi['target_pasar'] ?? '-' }}</p>
-        <p style="margin-top: 10px;"><strong>Rekomendasi Packaging:</strong><br> {{ $strategi['ide_packaging'] ?? '-' }}</p>
-        <p style="margin-top: 10px;"><strong>Copywriting Promosi:</strong><br> <i>"{{ $strategi['copywriting_ig'] ?? '-' }}"</i></p>
+        <h2 class="section-title">3. Strategi Pemasaran &amp; Packaging</h2>
+        <p style="margin: 0 0 8px;"><strong>Target Pasar:</strong><br>{{ $strategi['target_pasar'] ?? '-' }}</p>
+        <p style="margin: 0 0 8px;"><strong>Rekomendasi Packaging:</strong><br>{{ $strategi['ide_packaging'] ?? '-' }}</p>
+        <p style="margin: 0;"><strong>Copywriting Promosi:</strong><br><i>"{{ $strategi['copywriting_ig'] ?? '-' }}"</i></p>
     </div>
     @endif
 
+    <p class="footer-note">Dicetak otomatis oleh Sistem GuBah pada {{ now()->format('d M Y H:i') }}.</p>
 </body>
 </html>

@@ -45,7 +45,19 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/users', [App\Http\Controllers\AdminController::class, 'store'])->name('users.store');
     Route::patch('/users/{user}/role', [App\Http\Controllers\AdminController::class, 'updateRole'])->name('users.updateRole');
     Route::delete('/users/{user}', [App\Http\Controllers\AdminController::class, 'destroy'])->name('users.destroy');
+    Route::patch('/users/{user}/toggle-ban', [AdminController::class, 'toggleBan'])->name('users.toggleBan');
 });
-    
+
+Route::middleware(['auth', 'premium'])->prefix('premium')->name('premium.')->group(function () {
+    Route::match(['get', 'post'], '/kalkulator', [PremiumController::class, 'kalkulator'])->name('kalkulator');
+    Route::post('/export-pdf', [PremiumController::class, 'exportPdf'])->name('export_pdf');
+    Route::post('/generate-strategy', [PremiumController::class, 'generateStrategy'])->name('strategy');
+    Route::post('/calculate-hpp', [PremiumController::class, 'calculateHpp'])->name('calculate_hpp');
+});
+
+Route::post('/ideation/generate', [IdeationController::class, 'generate'])
+    ->middleware('throttle:10,1')
+    ->name('ideation.generate');
+
 
 require __DIR__.'/auth.php';

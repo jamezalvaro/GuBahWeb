@@ -14,22 +14,26 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            \App\Http\Middleware\EnsureUserIsNotBanned::class,
         ]);
 
-        $middleware->alias([
-            'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        ]);
-        
         $middleware->validateCsrfTokens(except: [
-            'payment/webhook'
+            'payment/webhook',
         ]);
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\IsAdmin::class,
+            'premium' => \App\Http\Middleware\EnsureUserIsPremium::class,
         ]);
-
-        //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+    $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
+        if ($response->getStatusCode() === 419) {
+            return redirect()
+                ->route('login')
+                ->with('error', 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+        }
+
+        return $response;
+    });
     })->create();

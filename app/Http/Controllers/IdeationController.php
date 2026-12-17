@@ -2,27 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GenerateIdeationRequest;
 use App\Services\AiIdeationService;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class IdeationController extends Controller
 {
-public function generate(Request $request, AiIdeationService $aiService)
+    public function generate(GenerateIdeationRequest $request, AiIdeationService $aiService): JsonResponse
     {
-        $request->validate(['ingredients' => 'required|string']);
-
-        // 1. Validasi manual: Pisahkan input berdasarkan koma
-        $ingredientsArray = array_filter(array_map('trim', explode(',', $request->ingredients)));
-        
-        // 2. Tolak jika jumlah bahan kurang dari 3
-        if (count($ingredientsArray) < 3) {
-            return response()->json(['error' => 'Mohon masukkan minimal 3 bahan baku yang dipisahkan dengan tanda koma (,).'], 422);
-        }
-
         $user = $request->user();
+        $ingredients = $request->validated('ingredients');
 
-        // (Lanjutkan dengan logika limitasi 5 resep akun Free Anda seperti sebelumnya)
         if ($user->role === 'free') {
             $usageToday = DB::table('innovations')
                 ->where('user_id', $user->id)
@@ -30,36 +23,38 @@ public function generate(Request $request, AiIdeationService $aiService)
                 ->count();
 
             if ($usageToday >= 5) {
-                return response()->json(['error' => 'Limit harian habis. Upgrade ke Premium untuk inovasi tanpa batas!'], 429);
+                return response()->json([
+                    'error' => 'Limit harian habis (5/5). Upgrade ke GuBah Pro untuk inovasi tanpa batas!',
+                ], 429);
             }
         }
 
         try {
-            $result = $aiService->generateRecipe($request->ingredients);
+            $result = $aiService->generateRecipe($ingredients);
 
             DB::table('innovations')->insert([
                 'user_id' => $user->id,
-                'ingredients' => $request->ingredients,
+                'ingredients' => $ingredients,
                 'ai_response' => json_encode($result),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
             return response()->json($result);
-
-        } catch (\Exception $e) {
-            // Gunakan str_contains agar kebal terhadap spasi ekstra atau format tersembunyi
-            if (str_contains($e->getMessage(), 'PRO_TRIGGER')) {
+        } catch (Throwable $e) {
+            if ($e->getMessage() === 'PRO_TRIGGER') {
                 return response()->json(['is_pro_trigger' => true], 403);
             }
 
-            // Jika eror karena input bahan yang tidak valid (batu, semen, dll)
-            if (str_contains($e->getMessage(), 'tidak valid')) {
+            if ($e->getCode() === 400 || str_contains($e->getMessage(), 'tidak valid')) {
                 return response()->json(['error' => $e->getMessage()], 400);
             }
 
-            // Jika error sistem lainnya (timeout, dll)
-            return response()->json(['error' => $e->getMessage()], 500); 
+            Log::error('Gagal generate ideasi AI', ['message' => $e->getMessage()]);
+
+            return response()->json([
+                'error' => 'Mesin ide kami sedang beristirahat. Silakan coba klik Generate sekali lagi dalam beberapa detik.',
+            ], 503);
         }
     }
 }
