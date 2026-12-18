@@ -18,6 +18,8 @@ RUN npm ci
 COPY --from=vendor /app/vendor ./vendor
 COPY resources ./resources
 COPY vite.config.* ./
+COPY postcss.config.* ./
+COPY tailwind.config.* ./
 RUN npm run build
 
 FROM php:8.3-apache
